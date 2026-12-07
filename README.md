@@ -112,19 +112,20 @@ GPU memory allocated after the runs: 262 MB, mostly the fp16 weights. The KV cac
 ### KV-cache reuse
 HuggingFace models return `past_key_values` — a tuple of `(key, value)` tensors per
 transformer layer. After prefill, these are stored in `KVCacheManager`. Each decode step
-feeds only the last generated token and the cached state, reducing compute from
-O(seq_len) to O(1) per step.
+projects only the latest token and reuses earlier keys and values. Decode attention
+still reads the cached history, so its work grows with context length.
 
 ### Continuous batching
 The `ContinuousBatcher` runs a background asyncio loop. New requests are prefilled as
-soon as they arrive and join the decode batch without waiting for existing requests to
-finish. This keeps GPU utilization higher than static batching at the cost of more
-complex state management.
+soon as a scheduler slot opens, even while earlier requests are decoding. Each request
+gets a separate model forward. Cancellation releases the scheduler slot and cache, and
+worker shutdown cancels both active and waiting submissions.
 
 ### LRU cache eviction
 The KV cache has a configurable capacity (default: 64 entries). When full, the
 least-recently-used entry is evicted. For long-running servers, this bounds GPU memory
-growth while allowing cache reuse for concurrent requests.
+growth. Configure the cache to hold every active sequence and allow headroom for
+concurrent blocking requests, which share the cache.
 
 ## What I studied building this
 
