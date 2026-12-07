@@ -64,8 +64,10 @@ async def lifespan(app: FastAPI):
     )
     batcher = ContinuousBatcher(generator=generator, max_batch_size=MAX_BATCH_SIZE)
     await batcher.start()
-    yield
-    await batcher.stop()
+    try:
+        yield
+    finally:
+        await batcher.stop()
 
 
 app = FastAPI(

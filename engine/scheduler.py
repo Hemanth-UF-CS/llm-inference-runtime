@@ -30,7 +30,7 @@ class GenerationRequest:
     # generation state
     generated_ids: List[int] = field(default_factory=list)
     finished: bool = False
-    finish_reason: Optional[str] = None   # "max_tokens" | "eos"
+    finish_reason: Optional[str] = None
 
 
 class Scheduler:
@@ -62,6 +62,19 @@ class Scheduler:
 
     def get_active_batch(self) -> List[GenerationRequest]:
         return list(self._active.values())
+
+    def discard(self, request_id: str, reason: str) -> None:
+        request = self._active.pop(request_id, None)
+        if request is None:
+            for waiting in self._waiting:
+                if waiting.request_id == request_id:
+                    self._waiting.remove(waiting)
+                    request = waiting
+                    break
+        if request is not None:
+            request.finished = True
+            request.finish_reason = reason
+            self._admit_from_queue()
 
     def step(self, eos_ids: set[str] | None = None) -> None:
         """
