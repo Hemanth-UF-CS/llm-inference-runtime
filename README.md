@@ -2,7 +2,7 @@
 
 A from-scratch LLM inference runtime built around HuggingFace causal language models,
 implementing the core abstractions behind systems like vLLM: request scheduling,
-KV-cache reuse, continuous batching, and FastAPI serving.
+KV-cache reuse, continuous scheduling, and FastAPI serving. The runtime wraps Hugging Face models; the separate nanoserve project implements and trains its own transformer and batches GPU forwards.
 
 Built to understand vLLM-style inference internals — not to replace production systems.
 
